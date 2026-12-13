@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台股價值估值｜投資家日報方法</title>
+<style>
+:root { --navy:#0b1226; --yellow:#ffc107; --ink:#1a2332; --muted:#5b6b82; --line:#e3e8f0; --green:#0e7c5b; --red:#c0392b;}
+* { box-sizing:border-box;}
+body { margin:0; font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--ink); background:#f4f6fa; line-height:1.6;}
+header { background:var(--navy); color:#fff; padding:28px 20px;}
+header h1 { margin:0 0 6px; font-size:26px;}
+header p { margin:0; color:#c7d0e0; font-size:14px;}
+main { max-width:960px; margin:0 auto; padding:20px 16px 60px;}
+section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:18px;}
+h2 { margin:0 0 12px; font-size:19px; border-left:5px solid var(--yellow); padding-left:10px;}
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px;}
+label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px;}
+label b { color:var(--ink);}
+input { width:100%; padding:10px; font-size:16px; border:1px solid #cbd5e1; border-radius:8px;}
+input:focus { outline:2px solid var(--yellow); border-color:var(--yellow);}
+.hint { font-size:12px; color:var(--muted); margin-top:3px;}
+.btnrow { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px;}
+button { cursor:pointer; border:none; border-radius:8px; padding:11px 18px; font-size:15px; font-weight:700;}
+.primary { background:var(--yellow); color:#111;}
+.secondary { background:#e8edf3; color:var(--ink);}
+.dark { background:var(--navy); color:#fff;}
+button:disabled { opacity:.55; cursor:not-allowed;}
+.band { font-size:20px; font-weight:800; padding:14px; border-radius:10px; background:#fff8e1; border:1px solid var(--yellow); margin-bottom:12px;}
+.band small { display:block; font-size:13px; font-weight:400; color:var(--muted); margin-top:4px;}
+table { width:100%; border-collapse:collapse; font-size:15px;}
+th, td { padding:9px 8px; border-bottom:1px solid var(--line); text-align:right;}
+th:first-child, td:first-child { text-align:left;}
+tr.current { background:#fff3cd; font-weight:700;}
+.pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:20px; background:var(--yellow);}
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0;}
+.kpi { border:1px solid var(--line); border-radius:10px; padding:12px;}
+.kpi.v { font-size:22px; font-weight:800;}
+.kpi.k { font-size:12px; color:var(--muted);}
+.warn { background:#fdf2f2; border:1px solid #f5c6c6; border-radius:10px; padding:12px; font-size:14px;}
+.note { background:#f0f7ff; border:1px solid #bcd8f5; border-radius:10px; padding:12px; font-size:14px;}
+canvas { width:100%; max-width:960px; height:auto; background:#0b1226; border-radius:10px; display:block;}
+pre { white-space:pre-wrap; background:#0b1226; color:#e8eef7; padding:14px; border-radius:10px; font-size:14px; line-height:1.7;}
+.muted { color:var(--muted); font-size:13px;}
+footer { text-align:center; color:var(--muted); font-size:13px; padding:20px;}
+.error { color:var(--red); font-weight:700;}
+</style>
+</head>
+<body>
+<header>
+<h1>台股價值估值</h1>
+<p>依孫慶龍《投資家日報》方法：預估 EPS × 本益比，算出六檔價。純靜態網站，無後端，資料只留在你的瀏覽器。</p>
+</header>
+<main>
+
+<section>
+<h2>1. 輸入</h2>
+<div class="grid">
+<div><label><b>台股代號 *</b></label><input id="code" inputmode="numeric" maxlength="4" placeholder="例如 6239" value=""><div class="hint">4 位數字</div></div>
+<div><label><b>公司名稱</b>（選填）</label><input id="name" placeholder="例如 力成" value=""></div>
+<div><label><b>現價（元）*</b></label><input id="price" type="number" step="0.01" min="0" placeholder="例如 189.5"></div>
+<div><label><b>預估 EPS 當年（元）*</b></label><input id="eps" type="number" step="0.01" placeholder="例如 13.0"><div class="hint">採用的預估 EPS，以法人平均與月營收外推等多法交叉驗證後決定</div></div>
+<div><label><b>預估 EPS 明年（元）</b></label><input id="epsNext" type="number" step="0.01" placeholder="例如 18.6"></div>
+<div><label><b>本益比最低（倍）*</b></label><input id="peLow" type="number" step="0.01" min="0" placeholder="例如 9.33"><div class="hint">取自該股自身歷史，剔除極端值後</div></div>
+<div><label><b>本益比最高（倍）*</b></label><input id="peHigh" type="number" step="0.01" min="0" placeholder="例如 19.88"></div>
+<div><label><b>近 4 季 EPS（元）</b></label><input id="epsTTM" type="number" step="0.01" placeholder="例如 11.57"><div class="hint">選填，用於對照已實現 EPS 的定位</div></div>
+<div><label><b>ROE（%）</b></label><input id="roe" type="number" step="0.1" placeholder="例如 15.3"><div class="hint">選填，PEG 交叉驗證用，以 ROE 作為成長率</div></div>
+<div><label><b>預估現金股利（元）</b></label><input id="div" type="number" step="0.01" placeholder="例如 8.83"><div class="hint">選填，存股 357 交叉驗證用</div></div>
+</div>
+<div class="btnrow">
+<button class="primary" id="calcBtn" type="button">計算估值</button>
+<button class="secondary" id="exampleBtn" type="button">載入力成範例</button>
+<button class="secondary" id="clearBtn" type="button">清除</button>
+</div>
+<p class="muted">輸入會自動存在這台裝置的 localStorage，下次打開會還原。股價、EPS、營收等數字請自行填入並註明來源日期；本站不會自動抓取即時行情。</p>
+<p id="formError" class="error"></p>
+</section>
+
+<section id="resultSection" hidden>
+<h2>2. 分析結果</h2>
+<div id="summary"></div>
+<div class="kpis" id="kpis"></div>
+<h3>六檔價（當年預估 EPS）</h3>
+<table id="tierTable">
+<thead><tr><th>檔位</th><th>本益比（倍）</th><th>價格（元）</th><th>現價位置</th></tr></thead>
+<tbody></tbody>
+</table>
+<div id="nextYear"></div>
+<div id="cross"></div>
+<p class="muted" id="assumptions"></p>
+</section>
+
+<section>
+<h2>3. 說明影片</h2>
+<p>先按「計算估值」，再按「產生說明影片」。影片為 6 張投影片、每張 8 秒、共約 48 秒，錄製後下載為.webm 檔。</p>
+<div class="warn"><b>誠實說明：</b>瀏覽器錄影為無聲投影片，旁白會同步播放但不會錄進影片檔；如需有聲 MP4，請用 Muse 另行製作。</div>
+<canvas id="slideCanvas" width="1280" height="720"></canvas>
+<div class="btnrow">
+<button class="dark" id="videoBtn" type="button">產生說明影片</button>
+<button class="secondary" id="speakBtn" type="button">播放旁白</button>
+<button class="secondary" id="copyBtn" type="button">複製旁白稿</button>
+</div>
+<p id="videoStatus" class="muted">尚未產生影片。</p>
+<h3>旁白稿</h3>
+<pre id="scriptBox">請先計算估值，旁白稿會依結果自動產生。</pre>
+</section>
+
+<section>
+<h2>方法說明（投資家日報）</h2>
+<div class="note">
+<p><b>核心公式：企業價值＝預估 EPS × 本益比。</b>先算出「主人」（企業價值），再對照股價「小狗」的波動，買低賣高。</p>
+<p><b>六檔價（固定式本益比法，Playbook §3.2）：</b>級距＝（最高本益比 − 最低本益比）÷ 5；六檔倍數由低至高為最低、最低＋1×級距、最低＋2×級距、最低＋3×級距、最低＋4×級距、最高；六檔價＝預估 EPS × 各檔倍數。對應檔位：特價、便宜價、合理價下緣、合理價上緣、昂貴價、瘋狂價。</p>
+<p><b>沒有放諸四海的固定倍數。</b>倍數必須取自該股自身歷史最高／最低本益比並剔除極端值，不可把別檔股票（例如京鼎、台積電）的倍數套到這檔股票。參考期間的選擇具主觀性，請在結果中註明你採用的期間與理由。</p>
+<p><b>預估 EPS 要多法交叉驗證：</b>3 步驟法／4 步驟法、月營收年增率外推法、資本支出法、合約負債法、法人預估平均值。不同方法算出來不一致時，不要硬湊一個數字，要寫出來。</p>
+<p><b>交叉驗證：</b>PEG 法（Playbook §3.7）合理價＝預估 EPS × 成長率（% 數字）× PEG 倍數，台股 PEG 倍數：特價 0.5、便宜 0.75、合理 1、昂貴 1.25、瘋狂 1.5；成長率可用近 4 季 ROE 替代。存股 357 法：便宜價＝股利 ÷ 7%、合理價＝股利 ÷ 5%、昂貴價＝股利 ÷ 3%。</p>
+<p><b>操作原則（僅轉述方法，不構成建議）：</b>股價 ≤ 便宜價考慮買進（532 金字塔分批）、合理價區間持有、≥ 合理價上緣／昂貴價考慮獲利了結；帳面虧損達 -15% 時重新檢視當初看好的理由是否改變。月 KD、VIX 僅為輔助，不推翻基本面。</p>
+<p><b>未確認：</b>凡是本站無法驗證的數字（例如你未填來源、未註明日期的 EPS 或本益比區間），都應視為未確認。本站不自動抓取財報、營收或法人預估，請以你查到的最新財報／月營收／法說資料為準。</p>
+</div>
+<p class="warn"><b>僅為依投資家日報方法之試算參考，不是投資建議。</b>投資家日報為媒體資訊，不是投顧；本站結果不構成任何買賣建議。</p>
+<p class="muted">方法來源：孫慶龍《投資家日報》，Dropbox「投資日報」資料夾 641 篇日報中精讀 40 篇教學型日報整理之 Playbook（2026-12-12）。其餘 601 篇多為個案追蹤，未全數精讀。</p>
+</section>
+
+</main>
+<footer>台股價值估值｜投資家日報方法｜靜態網站，無後端</footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const TIERS = ["特價","便宜價","合理價下緣","合理價上緣","昂貴價","瘋狂價"];
+const fmt = (n, d=1) => (n===null||n===undefined||isNaN(n))? "—": Number(n).toFixed(d);
+const fmt2 = n => fmt(n, 2);
+const pct = (a,b) => ((a-b)/b*100);
+let lastResult = null;
+let lastScript = [];
+
+function readInputs(){
+return {
+code: $("code").value.trim(),
+name: $("name").value.trim(),
+price: parseFloat($("price").value),
+eps: parseFloat($("eps").value),
+epsNext: parseFloat($("epsNext").value),
+peLow: parseFloat($("peLow").value),
+peHigh: parseFloat($("peHigh").value),
+epsTTM: parseFloat($("epsTTM").value),
+roe: parseFloat($("roe").value),
+div: parseFloat($("div").value)
+};
+}
+function saveInputs(){
+try { localStorage.setItem("tw-stock-valuation-inputs-v1", JSON.stringify(readInputs()));} catch(e){}
+}
+function loadInputs(){
+try {
+const raw = localStorage.getItem("tw-stock-valuation-inputs-v1");
+if(!raw) return;
+const v = JSON.parse(raw);
+["code","name","price","eps","epsNext","peLow","peHigh","epsTTM","roe","div"].forEach(k=>{
+if(v[k]!==undefined && v[k]!=="" && v[k]!==null) $(k).value = v[k];
+});
+} catch(e){}
+}
+function bandOf(price, prices){
+if(price < prices[0]) return "低於特價";
+if(price < prices[1]) return "特價至便宜價之間";
+if(price < prices[2]) return "便宜價至合理價下緣之間";
+if(price <= prices[3]) return "合理價區間內";
+if(price < prices[4]) return "合理價上緣至昂貴價之間";
+if(price < prices[5]) return "昂貴價至瘋狂價之間";
+return "高於瘋狂價";
+}
+function calculate(){
+const v = readInputs();
+const err = $("formError");
+err.textContent = "";
+if(!/^\d{4}$/.test(v.code)){ err.textContent = "請輸入 4 位數字台股代號。"; return null;}
+if(isNaN(v.price) || v.price<=0){ err.textContent = "請輸入現價。"; return null;}
+if(isNaN(v.eps) || v.eps<=0){ err.textContent = "請輸入預估 EPS 當年。"; return null;}
+if(isNaN(v.peLow) || isNaN(v.peHigh) || v.peHigh<=v.peLow){ err.textContent = "請輸入本益比最低與最高，且最高要大於最低。"; return null;}
+const step = (v.peHigh - v.peLow)/5;
+const multiples = [0,1,2,3,4,5].map(i => i===5? v.peHigh: v.peLow + i*step);
+const prices = multiples.map(m => v.eps * m);
+const band = bandOf(v.price, prices);
+const r = { inputs:v, step, multiples, prices, band};
+if(!isNaN(v.epsNext) && v.epsNext>0) r.pricesNext = multiples.map(m => v.epsNext * m);
+if(!isNaN(v.roe) && v.roe>0){
+const pegM = [0.5,0.75,1,1.25,1.5];
+r.peg = pegM.map(m => v.eps * v.roe * m);
+}
+if(!isNaN(v.div) && v.div>0){
+r.d357 = { cheap: v.div/0.07, fair: v.div/0.05, expensive: v.div/0.03};
+}
+lastResult = r;
+saveInputs();
+render(r);
+buildScript(r);
+return r;
+}
+function render(r){
+const v = r.inputs;
+const title = v.name? v.code + " " + v.name: v.code;
+$("resultSection").hidden = false;
+$("summary").innerHTML = '<div class="band">' + title + '：現價 ' + fmt(v.price) + ' 元，落在<b>' + r.band + '</b>'
++ '<small>六檔價 ' + fmt(r.prices[0]) + ' / ' + fmt(r.prices[1]) + ' / ' + fmt(r.prices[2]) + ' – ' + fmt(r.prices[3]) + ' / ' + fmt(r.prices[4]) + ' / ' + fmt(r.prices[5]) + ' 元（當年預估 EPS ' + fmt2(v.eps) + ' 元）</small></div>';
+const vsCheap = pct(v.price, r.prices[1]);
+const vsFairUp = pct(v.price, r.prices[3]);
+const vsFairLow = pct(v.price, r.prices[2]);
+$("kpis").innerHTML =
+'<div class="kpi"><div class="v">' + (vsCheap>=0?"+":"") + fmt(vsCheap) + '%</div><div class="k">現價 vs 便宜價 ' + fmt(r.prices[1]) + ' 元</div></div>'
++ '<div class="kpi"><div class="v">' + (vsFairLow>=0?"+":"") + fmt(vsFairLow) + '%</div><div class="k">現價 vs 合理價下緣 ' + fmt(r.prices[2]) + ' 元</div></div>'
++ '<div class="kpi"><div class="v">' + (vsFairUp>=0?"+":"") + fmt(vsFairUp) + '%</div><div class="k">現價 vs 合理價上緣 ' + fmt(r.prices[3]) + ' 元</div></div>'
++ '<div class="kpi"><div class="v">' + fmt2(r.step) + ' 倍</div><div class="k">級距（最高 − 最低）÷ 5</div></div>';
+const tbody = document.querySelector("#tierTable tbody");
+tbody.innerHTML = r.prices.map((p,i)=>{
+const isCur = v.price>= (i===0?0:r.prices[i-1]) && v.price < (i===5?Infinity:r.prices[i]) || (i===0 && v.price<r.prices[0]);
+const pos = v.price < p? "現價低於此檔": (i===0? "—": (v.price < (r.prices[i+1]||Infinity)? "← 現價在此區間": "現價高於此檔"));
+return '<tr class="'+(v.price>=r.prices[i] && (i===5||v.price<r.prices[i+1])?'current':'')+'"><td>'+TIERS[i]+'</td><td>'+fmt2(r.multiples[i])+'</td><td>'+fmt(p)+'</td><td>'+pos+'</td></tr>';
+}).join("");
+let nextHtml = "";
+if(r.pricesNext){
+nextHtml = '<h3>明年情境（預估 EPS ' + fmt2(v.epsNext) + ' 元 × 同一組倍數，僅為情境試算）</h3>'
++ '<table><thead><tr><th>檔位</th><th>價格（元）</th></tr></thead><tbody>'
++ r.pricesNext.map((p,i)=>'<tr><td>'+TIERS[i]+'</td><td>'+fmt(p)+'</td></tr>').join("") + '</tbody></table>'
++ '<p class="muted">明年情境取決於明年 EPS 是否真的達成，請勿直接當作當年結論。</p>';
+if(!isNaN(v.epsTTM) && v.epsTTM>0){
+const ttmUp = r.multiples[3]*v.epsTTM;
+nextHtml += '<p class="muted">對照：以近 4 季已實現 EPS ' + fmt2(v.epsTTM) + ' 元 × 同一組倍數，合理價上緣為 ' + fmt(ttmUp) + ' 元；現價 ' + fmt(v.price) + ' 元在其' + (v.price<=ttmUp?"之下":"之上") + '。</p>';
+}
+} else if(!isNaN(v.epsTTM) && v.epsTTM>0){
+const ttmUp = r.multiples[3]*v.epsTTM;
+nextHtml = '<p class="muted">對照：以近 4 季已實現 EPS ' + fmt2(v.epsTTM) + ' 元 × 同一組倍數，合理價上緣為 ' + fmt(ttmUp) + ' 元；現價 ' + fmt(v.price) + ' 元在其' + (v.price<=ttmUp?"之下":"之上") + '。</p>';
+}
+$("nextYear").innerHTML = nextHtml;
+let cross = "";
+if(r.peg){
+cross += '<h3>交叉驗證：PEG（成長率以 ROE ' + fmt(v.roe) + '% 替代）</h3>'
++ '<table><thead><tr><th>檔位</th><th>PEG 倍數</th><th>價格（元）</th></tr></thead><tbody>'
++ ["特價","便宜價","合理價","昂貴價","瘋狂價"].map((n,i)=>'<tr><td>'+n+'</td><td>'+[0.5,0.75,1,1.25,1.5][i]+'</td><td>'+fmt(r.peg[i])+'</td></tr>').join("")
++ '</tbody></table><p class="muted">PEG 合理價 ' + fmt(r.peg[2]) + ' 元；現價在其' + (v.price<=r.peg[2]?"之下":"之上") + '。若 PEG 與本益比六檔價結論衝突，請並列呈現、不要只挑好看的。</p>';
+}
+if(r.d357){
+cross += '<h3>交叉驗證：存股 357（以輸入的預估現金股利 ' + fmt2(v.div) + ' 元計）</h3>'
++ '<table><thead><tr><th>檔位</th><th>殖利率</th><th>價格（元）</th></tr></thead><tbody>'
++ '<tr><td>便宜價</td><td>7%</td><td>'+fmt(r.d357.cheap)+'</td></tr>'
++ '<tr><td>合理價</td><td>5%</td><td>'+fmt(r.d357.fair)+'</td></tr>'
++ '<tr><td>昂貴價</td><td>3%</td><td>'+fmt(r.d357.expensive)+'</td></tr></tbody></table>';
+}
+if(!cross) cross = '<p class="muted">未填 ROE 或預估現金股利，故無 PEG／存股 357 交叉驗證。填入後會自動顯示。</p>';
+$("cross").innerHTML = cross;
+$("assumptions").textContent = '假設一覽：代號 ' + v.code + '，現價 ' + fmt(v.price) + ' 元，採用預估 EPS ' + fmt2(v.eps) + ' 元，本益比區間 ' + fmt2(v.peLow) + '–' + fmt2(v.peHigh) + ' 倍，級距 ' + fmt2(r.step) + ' 倍。倍數取自該股自身歷史、剔除極端值後；未標明來源與日期的數字皆為未確認。僅為依投資家日報方法之試算參考，不是投資建議。';
+document.getElementById("resultSection").scrollIntoView({behavior:"smooth"});
+}
+function buildScript(r){
+const v = r.inputs;
+const title = v.name? v.code + " " + v.name: v.code;
+const s = [];
+s.push(title + '，現價 ' + fmt(v.price) + ' 元，預估 EPS ' + fmt2(v.eps) + ' 元。這是便宜，還是貴？大約一分鐘帶你看懂。');
+s.push('預估 EPS 當年 ' + fmt2(v.eps) + ' 元' + (v.epsNext? '，明年 ' + fmt2(v.epsNext) + ' 元': '') + '。本益比區間 ' + fmt2(v.peLow) + ' 到 ' + fmt2(v.peHigh) + ' 倍，取自這檔股票自己的歷史，級距 ' + fmt2(r.step) + ' 倍。');
+s.push('重點來了，六檔價。特價 ' + fmt(r.prices[0]) + ' 元，便宜價 ' + fmt(r.prices[1]) + ' 元，合理價 ' + fmt(r.prices[2]) + ' 到 ' + fmt(r.prices[3]) + ' 元，昂貴價 ' + fmt(r.prices[4]) + ' 元，瘋狂價 ' + fmt(r.prices[5]) + ' 元。');
+s.push('現在的 ' + fmt(v.price) + ' 元，落在' + r.band + '，比便宜價' + (v.price>=r.prices[1]? '貴 ' + fmt(Math.abs(pct(v.price, r.prices[1]))) + '%': '便宜 ' + fmt(Math.abs(pct(v.price, r.prices[1]))) + '%') + '。');
+if(r.peg) s.push('交叉驗證，PEG 合理價 ' + fmt(r.peg[2]) + ' 元，也在合理價附近。');
+else if(r.d357) s.push('交叉驗證，存股 357 合理價 ' + fmt(r.d357.fair) + ' 元，供對照。');
+else s.push('沒有填 ROE 或股利，所以這次沒有 PEG 或存股 357 的交叉驗證。');
+s.push('結論很簡單，跌到 ' + fmt(r.prices[1]) + ' 元以下，才是日報說的便宜區。以上只是依投資家日報方法試算，不是投資建議。');
+lastScript = s;
+$("scriptBox").textContent = s.map((t,i)=>'' + t).join("\n\n");
+drawSlide(0);
+}
+function drawSlide(idx){
+const c = $("slideCanvas"), ctx = c.getContext("2d");
+const W=1280, H=720;
+ctx.fillStyle="#0b1226"; ctx.fillRect(0,0,W,H);
+ctx.fillStyle="#ffc107"; ctx.fillRect(0,0,W,10);
+ctx.fillStyle="#ffffff"; ctx.textAlign="left";
+const r = lastResult;
+const v = r? r.inputs: null;
+const title = v? (v.name? v.code+" "+v.name: v.code): "台股價值估值";
+function line(text, x, y, size, color, bold){
+ctx.font = (bold===false?"":"bold ") + size + "px sans-serif";
+ctx.fillStyle = color || "#ffffff";
+ctx.fillText(text, x, y);
+}
+function footer(){ ctx.font="22px sans-serif"; ctx.fillStyle="#96a5be"; ctx.fillText(title + " · 依投資家日報方法試算，不是投資建議", 80, 660);}
+if(!r){ line("台股價值估值", 80, 140, 64); line("輸入代號、預估 EPS 與本益比區間，", 80, 240, 40, "#c7d0e0", false); line("算出六檔價，再產生說明影片。", 80, 300, 40, "#c7d0e0", false); footer(); return;}
+if(idx===0){
+line(title, 80, 130, 60);
+line("現價 " + fmt(v.price) + " 元", 80, 250, 72, "#ffc107");
+line("預估 EPS " + fmt2(v.eps) + " 元", 80, 340, 44);
+line("落在" + r.band, 80, 410, 44);
+} else if(idx===1){
+line("預估 EPS", 80, 130, 56);
+line("當年 " + fmt2(v.eps) + " 元", 80, 250, 56, "#ffc107");
+line(v.epsNext? "明年 " + fmt2(v.epsNext) + " 元": "明年 EPS 未填", 80, 330, 48);
+line("本益比區間 " + fmt2(v.peLow) + " – " + fmt2(v.peHigh) + " 倍", 80, 430, 36, "#c7d0e0", false);
+line("級距 " + fmt2(r.step) + " 倍，取自該股自身歷史", 80, 490, 32, "#96a5be", false);
+} else if(idx===2){
+line("六檔價 · EPS " + fmt2(v.eps) + " 元", 80, 120, 50);
+let y=200;
+r.prices.forEach((p,i)=>{
+line(TIERS[i], 80, y, 40, "#c7d0e0", false);
+line(fmt(p), 320, y, 48, i===1?"#5eead4":(i>=4?"#ff9a7a":"#ffffff"));
+line("元", 560, y, 32, "#96a5be", false);
+y+=72;
+});
+} else if(idx===3){
+line("現價在哪裡？", 80, 130, 56);
+line(fmt(v.price) + " 元 · " + r.band, 80, 250, 52, "#ffc107");
+line("比便宜價 " + fmt(r.prices[1]) + " 元 " + (v.price>=r.prices[1]?"貴 ":"便宜 ") + fmt(Math.abs(pct(v.price, r.prices[1]))) + "%", 80, 340, 40);
+line("合理價 " + fmt(r.prices[2]) + " – " + fmt(r.prices[3]) + " 元", 80, 410, 40);
+} else if(idx===4){
+line("交叉驗證", 80, 130, 56);
+if(r.peg){ line("PEG 合理價 " + fmt(r.peg[2]) + " 元", 80, 250, 48, "#ffc107"); line("PEG 特價 " + fmt(r.peg[0]) + " · 便宜 " + fmt(r.peg[1]) + " · 昂貴 " + fmt(r.peg[3]), 80, 330, 34, "#c7d0e0", false);}
+else { line("未填 ROE，無法算 PEG", 80, 250, 44);}
+if(r.d357){ line("存股 357 合理價 " + fmt(r.d357.fair) + " 元", 80, 420, 44); line("便宜 " + fmt(r.d357.cheap) + " · 昂貴 " + fmt(r.d357.expensive), 80, 480, 34, "#c7d0e0", false);}
+else { line("未填預估股利，無法算存股 357", 80, 420, 36, "#96a5be", false);}
+} else {
+line("結論", 80, 130, 56);
+line("跌到 " + fmt(r.prices[1]) + " 元以下", 80, 250, 56, "#ffc107");
+line("才是日報說的便宜區", 80, 330, 44);
+line("現在是" + r.band, 80, 410, 36, "#c7d0e0", false);
+line("依日報方法試算，不是投資建議", 80, 480, 32, "#ff9a7a", false);
+}
+footer();
+}
+function speakScript(){
+if(!lastScript.length){ $("videoStatus").textContent = "請先計算估值，再播放旁白。"; return;}
+if(!("speechSynthesis" in window)){ $("videoStatus").textContent = "這個瀏覽器不支援語音播放。"; return;}
+speechSynthesis.cancel();
+lastScript.forEach(t=>{
+const u = new SpeechSynthesisUtterance(t);
+u.lang = "zh-TW"; u.rate = 1;
+speechSynthesis.speak(u);
+});
+$("videoStatus").textContent = "正在播放旁白（共 " + lastScript.length + " 段）。";
+}
+let recording = false;
+async function makeVideo(){
+if(!lastResult){ $("videoStatus").textContent = "請先計算估值，再產生影片。"; return;}
+if(recording) return;
+const c = $("slideCanvas");
+if(!("MediaRecorder" in window) ||!c.captureStream){ $("videoStatus").textContent = "這個瀏覽器不支援錄影，請改用 Chrome 或 Edge。"; return;}
+recording = true;
+$("videoBtn").disabled = true;
+const stream = c.captureStream(30);
+let mime = "video/webm";
+if(MediaRecorder.isTypeSupported("video/webm;codecs=vp9")) mime = "video/webm;codecs=vp9";
+const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000});
+const chunks = [];
+rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data);};
+rec.onstop = () => {
+const blob = new Blob(chunks, { type: "video/webm"});
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = (lastResult.inputs.code || "stock") + "-valuation-video.webm";
+a.click();
+setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+$("videoStatus").textContent = "影片已下載為.webm（約 48 秒、無聲投影片）。旁白有同步播放，但未錄進影片檔。";
+recording = false; $("videoBtn").disabled = false;
+try { speechSynthesis.cancel();} catch(e){}
+};
+drawSlide(0);
+rec.start(500);
+speakScript();
+$("videoStatus").textContent = "錄影中：6 張投影片，每張 8 秒，共約 48 秒，請不要關閉或切換分頁…";
+for(let i=0;i<6;i++){
+drawSlide(i);
+await new Promise(res => setTimeout(res, 8000));
+}
+rec.stop();
+}
+$("calcBtn").addEventListener("click", calculate);
+$("exampleBtn").addEventListener("click", ()=>{
+$("code").value = "6239"; $("name").value = "力成";
+$("price").value = "189.5"; $("eps").value = "13.0"; $("epsNext").value = "18.6";
+$("peLow").value = "9.33"; $("peHigh").value = "19.88";
+$("epsTTM").value = "11.57"; $("roe").value = "15.3"; $("div").value = "8.83";
+calculate();
+});
+$("clearBtn").addEventListener("click", ()=>{
+["code","name","price","eps","epsNext","peLow","peHigh","epsTTM","roe","div"].forEach(k=>{ $(k).value="";});
+try { localStorage.removeItem("tw-stock-valuation-inputs-v1");} catch(e){}
+$("resultSection").hidden = true; lastResult = null; lastScript = [];
+$("scriptBox").textContent = "請先計算估值，旁白稿會依結果自動產生。";
+$("formError").textContent = "";
+drawSlide(0);
+});
+$("videoBtn").addEventListener("click", makeVideo);
+$("speakBtn").addEventListener("click", speakScript);
+$("copyBtn").addEventListener("click", async ()=>{
+try { await navigator.clipboard.writeText($("scriptBox").textContent); $("videoStatus").textContent = "旁白稿已複製。";}
+catch(e){ $("videoStatus").textContent = "複製失敗，請手動選取旁白稿複製。";}
+});
+["code","name","price","eps","epsNext","peLow","peHigh","epsTTM","roe","div"].forEach(k=>{
+$(k).addEventListener("change", saveInputs);
+});
+loadInputs();
+if($("code").value && $("eps").value) calculate();
+else drawSlide(0);
+</script>
+</body>
+</html>
