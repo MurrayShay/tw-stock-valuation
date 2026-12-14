@@ -44,6 +44,9 @@ pre { white-space:pre-wrap; background:#0b1226; color:#e8eef7; padding:14px; bor
 .muted { color:var(--muted); font-size:13px;}
 footer { text-align:center; color:var(--muted); font-size:13px; padding:20px;}
 .error { color:var(--red); font-weight:700;}
+input[type="checkbox"]{width:auto;margin-right:6px;}
+textarea{width:100%;padding:10px;font-size:15px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;}
+.pass{color:var(--green);font-weight:700;}.fail{color:var(--red);font-weight:700;}
 </style>
 </head>
 <body>
@@ -90,8 +93,72 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:20px;}
 <p class="muted" id="assumptions"></p>
 </section>
 
+
 <section>
-<h2>3. 說明影片</h2>
+<h2>3. 資本支出方法（推 2 年後 EPS）</h2>
+<p>邏輯（Playbook §2.4）：資本支出 → 約 2 年後產能開出 → 營收增加 → × 稅後淨利率 → ÷ 發行股數 ＝ EPS → × 盈餘分配率 ＝ 股利。先用該股自身歷史算「每 1 元資本支出之 2 年後營收貢獻」，再以當年資本支出推 2 年後營收。</p>
+<div class="grid">
+<div><label><b>基準年營收（億元）</b></label><input id="capexBaseRev" type="number" step="0.01" placeholder="例如 347"><div class="hint">通常為當年／最近一年營收</div></div>
+<div><label><b>當年資本支出（億元）</b></label><input id="capexSpend" type="number" step="0.01" placeholder="例如 370"></div>
+<div><label><b>每 1 元資本支出之 2 年後營收貢獻（元）</b></label><input id="capexRatio" type="number" step="0.0001" placeholder="用該股自身歷史算，勿借用他股"><div class="hint">未驗證歷史者視為未確認；京元電範例 0.6957 僅供對照，不可套用到別檔股票</div></div>
+<div><label><b>稅後淨利率（%）</b></label><input id="capexMargin" type="number" step="0.01" placeholder="例如 31.22"></div>
+<div><label><b>發行股數（億股）</b></label><input id="capexShares" type="number" step="0.001" placeholder="例如 12.227"></div>
+<div><label><b>盈餘分配率（%）</b>（選填）</label><input id="capexPayout" type="number" step="0.01" placeholder="例如 62.89"><div class="hint">近 3 年平均為原則，京元電案例用近 5 年；期間不一致為未確認</div></div>
+</div>
+<h3>貢獻率歷史平均（選填，最多 3 筆）</h3>
+<p class="muted">填入過去各年「每 1 元資本支出之 2 年後營收貢獻」，按鈕會算平均並帶入上方貢獻率。京元電 2025-12-08 版三筆為 -0.0308、-0.1102、+2.2282，平均 0.6957 元。</p>
+<div class="grid">
+<div><label>歷史貢獻 1（元）</label><input id="capexHist1" type="number" step="0.0001"></div>
+<div><label>歷史貢獻 2（元）</label><input id="capexHist2" type="number" step="0.0001"></div>
+<div><label>歷史貢獻 3（元）</label><input id="capexHist3" type="number" step="0.0001"></div>
+</div>
+<div class="btnrow">
+<button class="primary" id="capexCalcBtn" type="button">計算資本支出法</button>
+<button class="secondary" id="capexAvgBtn" type="button">算歷史平均帶入貢獻率</button>
+<button class="secondary" id="capexExampleBtn" type="button">載入京元電範例</button>
+<button class="dark" id="capexAdoptBtn" type="button">帶入採用 EPS（2 年後）</button>
+</div>
+<p id="capexError" class="error"></p>
+<div id="capexResult"></div>
+<div class="note"><p><b>來源案例：</b>京元電 2024-09-04 版（推 2026 年，貢獻平均 0.9788 元，檔案內部數字有矛盾，引用須註明）與 2025-12-08 版（推 2027 年，貢獻平均 0.6957 元）。每 1 元資本支出的營收貢獻因產業、公司、客觀環境而異，很難精準，只能抓大概數據與方向。貢獻率未以該股自身歷史驗證者，一律標未確認。</p></div>
+</section>
+
+<section>
+<h2>4. 合約負債方法（2 季後營收領先指標＋選股檢核）</h2>
+<p>定義（Playbook §2.5）：合約負債主要為預收工程款與預收備料款，客戶預付、以提供商品或服務償還，可視為在手訂單的延續，是營收的領先指標；流動合約負債將反映在 2 季後的營收。</p>
+<div class="warn"><b>未確認：</b>日報五大步驟換算公式未確認，本站不自行編造公式。已精讀檔案只說「可遵循五大步驟」，具體換算內容未載明；本站只實作可操作的合約負債選股四條件（§4.2），下方使用者假設估算不是日報公式。</div>
+<h3>合約負債選股四條件（Playbook §4.2）</h3>
+<div class="grid">
+<div><label><b>當季合約負債總額（億元）</b></label><input id="clCurrent" type="number" step="0.01"></div>
+<div><label><b>去年同期合約負債（億元）</b></label><input id="clPrev" type="number" step="0.01"><div class="hint">或直接填右方增加金額</div></div>
+<div><label><b>增加金額（億元）</b>（選填，有填優先）</label><input id="clIncrease" type="number" step="0.01"></div>
+<div><label><b>股本（億元）</b></label><input id="clCapital" type="number" step="0.01"><div class="hint">占股本比率分母是股本金額或發行股數未確認；本站假設用股本金額</div></div>
+<div><label><b>近 4 季 EPS（元）</b></label><input id="clEpsTTM" type="number" step="0.01"><div class="hint">未填則用上方輸入區的近 4 季 EPS；本益比用上方現價計算</div></div>
+<div><label><input id="clLoss" type="checkbox">近 4 季曾出現虧損</label><label><input id="clKY" type="checkbox">KY 股</label></div>
+</div>
+<div class="btnrow">
+<button class="primary" id="clCalcBtn" type="button">檢核四條件</button>
+</div>
+<p id="clError" class="error"></p>
+<div id="clResult"></div>
+<h3>使用者假設估算（不是日報公式）</h3>
+<p class="muted">以下為使用者自行假設，未確認：假設合約負債有一部分在 2 季後轉為營收。結果每處皆標「使用者假設，未確認」，不會自動覆寫採用 EPS。</p>
+<div class="grid">
+<div><label><b>假設合約負債轉營收率（%）</b></label><input id="clConvRate" type="number" step="0.01" placeholder="使用者假設，未確認"></div>
+<div><label><b>稅後淨利率（%）</b></label><input id="clMargin" type="number" step="0.01"></div>
+<div><label><b>發行股數（億股）</b></label><input id="clShares" type="number" step="0.001"></div>
+</div>
+<div class="btnrow">
+<button class="secondary" id="clEstBtn" type="button">估算 2 季後 EPS 貢獻（使用者假設）</button>
+<button class="dark" id="clNoteBtn" type="button">把 EPS 貢獻加入備註</button>
+</div>
+<div id="clEstResult"></div>
+<label><b>EPS 備註</b>（交叉驗證記錄，不會自動改採用 EPS）</label>
+<textarea id="epsNotes" rows="4" placeholder="例如：資本支出法推 2 年後 EPS …；合約負債使用者假設 EPS 貢獻 …（未確認）"></textarea>
+</section>
+
+<section>
+<h2>5. 說明影片</h2>
 <p>先按「計算估值」，再按「產生說明影片」。影片為 6 張投影片、每張 8 秒、共約 48 秒，錄製後下載為.webm 檔。</p>
 <div class="warn"><b>誠實說明：</b>瀏覽器錄影為無聲投影片，旁白會同步播放但不會錄進影片檔；如需有聲 MP4，請用 Muse 另行製作。</div>
 <canvas id="slideCanvas" width="1280" height="720"></canvas>
@@ -112,6 +179,9 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:20px;}
 <p><b>六檔價（固定式本益比法，Playbook §3.2）：</b>級距＝（最高本益比 − 最低本益比）÷ 5；六檔倍數由低至高為最低、最低＋1×級距、最低＋2×級距、最低＋3×級距、最低＋4×級距、最高；六檔價＝預估 EPS × 各檔倍數。對應檔位：特價、便宜價、合理價下緣、合理價上緣、昂貴價、瘋狂價。</p>
 <p><b>沒有放諸四海的固定倍數。</b>倍數必須取自該股自身歷史最高／最低本益比並剔除極端值，不可把別檔股票（例如京鼎、台積電）的倍數套到這檔股票。參考期間的選擇具主觀性，請在結果中註明你採用的期間與理由。</p>
 <p><b>預估 EPS 要多法交叉驗證：</b>3 步驟法／4 步驟法、月營收年增率外推法、資本支出法、合約負債法、法人預估平均值。不同方法算出來不一致時，不要硬湊一個數字，要寫出來。</p>
+<p><b>資本支出法（Playbook §2.4）：</b>資本支出約 2 年後產能開出、營收增加；2 年後預估營收＝基準年營收＋當年資本支出×每 1 元資本支出之 2 年後營收貢獻；預估 EPS＝預估營收×稅後淨利率÷發行股數；預估股利＝EPS×盈餘分配率。貢獻率須以該股自身歷史計算，不可借用京元電等他股數字；因產業與環境而異、很難精準。</p>
+<p><b>合約負債法（Playbook §2.5、§4.2）：</b>合約負債為預收工程款／備料款、在手訂單延續，流動部分反映在 2 季後營收。日報五大步驟換算公式未確認，本站不自行編造公式；可操作的是選股四條件：增加占股本 &gt;30%、總額占股本 &gt;30%、本益比 &lt;20 倍、近 4 季無虧損且非 KY 股。占股本比率分母是股本金額或發行股數未確認，本站假設用股本金額。使用者假設轉換率估算不是日報公式，結果標未確認。</p>
+<p><b>交叉驗證原則（§2.7）：</b>同一檔可用多種方法各算預估 EPS 互相對照，不一致要並列呈現；稅後淨利率與盈餘分配率取法在日報中不一致、無統一規則，須註明採用方式。</p>
 <p><b>交叉驗證：</b>PEG 法（Playbook §3.7）合理價＝預估 EPS × 成長率（% 數字）× PEG 倍數，台股 PEG 倍數：特價 0.5、便宜 0.75、合理 1、昂貴 1.25、瘋狂 1.5；成長率可用近 4 季 ROE 替代。存股 357 法：便宜價＝股利 ÷ 7%、合理價＝股利 ÷ 5%、昂貴價＝股利 ÷ 3%。</p>
 <p><b>操作原則（僅轉述方法，不構成建議）：</b>股價 ≤ 便宜價考慮買進（532 金字塔分批）、合理價區間持有、≥ 合理價上緣／昂貴價考慮獲利了結；帳面虧損達 -15% 時重新檢視當初看好的理由是否改變。月 KD、VIX 僅為輔助，不推翻基本面。</p>
 <p><b>未確認：</b>凡是本站無法驗證的數字（例如你未填來源、未註明日期的 EPS 或本益比區間），都應視為未確認。本站不自動抓取財報、營收或法人預估，請以你查到的最新財報／月營收／法說資料為準。</p>
@@ -132,8 +202,9 @@ const pct = (a,b) => ((a-b)/b*100);
 let lastResult = null;
 let lastScript = [];
 
+const EXTRA_IDS = ['capexBaseRev', 'capexSpend', 'capexRatio', 'capexMargin', 'capexShares', 'capexPayout', 'capexHist1', 'capexHist2', 'capexHist3', 'clCurrent', 'clPrev', 'clIncrease', 'clCapital', 'clEpsTTM', 'clConvRate', 'clMargin', 'clShares'];
 function readInputs(){
-return {
+const base = {
 code: $("code").value.trim(),
 name: $("name").value.trim(),
 price: parseFloat($("price").value),
@@ -145,6 +216,11 @@ epsTTM: parseFloat($("epsTTM").value),
 roe: parseFloat($("roe").value),
 div: parseFloat($("div").value)
 };
+EXTRA_IDS.forEach(k=>{ base[k] = $(k).value; });
+base.clLoss = $("clLoss").checked;
+base.clKY = $("clKY").checked;
+base.epsNotes = $("epsNotes").value;
+return base;
 }
 function saveInputs(){
 try { localStorage.setItem("tw-stock-valuation-inputs-v1", JSON.stringify(readInputs()));} catch(e){}
@@ -154,9 +230,12 @@ try {
 const raw = localStorage.getItem("tw-stock-valuation-inputs-v1");
 if(!raw) return;
 const v = JSON.parse(raw);
-["code","name","price","eps","epsNext","peLow","peHigh","epsTTM","roe","div"].forEach(k=>{
-if(v[k]!==undefined && v[k]!=="" && v[k]!==null) $(k).value = v[k];
+["code","name","price","eps","epsNext","peLow","peHigh","epsTTM","roe","div"].concat(EXTRA_IDS).forEach(k=>{
+if(v[k]!==undefined && v[k]!=="" && v[k]!==null && $(k)) $(k).value = v[k];
 });
+if(v.clLoss) $("clLoss").checked = true;
+if(v.clKY) $("clKY").checked = true;
+if(v.epsNotes) $("epsNotes").value = v.epsNotes;
 } catch(e){}
 }
 function bandOf(price, prices){
@@ -376,7 +455,10 @@ $("epsTTM").value = "11.57"; $("roe").value = "15.3"; $("div").value = "8.83";
 calculate();
 });
 $("clearBtn").addEventListener("click", ()=>{
-["code","name","price","eps","epsNext","peLow","peHigh","epsTTM","roe","div"].forEach(k=>{ $(k).value="";});
+["code","name","price","eps","epsNext","peLow","peHigh","epsTTM","roe","div"].concat(EXTRA_IDS).forEach(k=>{ $(k).value="";});
+$("clLoss").checked=false; $("clKY").checked=false; $("epsNotes").value="";
+$("capexResult").innerHTML=""; $("clResult").innerHTML=""; $("clEstResult").innerHTML="";
+$("capexError").textContent=""; $("clError").textContent="";
 try { localStorage.removeItem("tw-stock-valuation-inputs-v1");} catch(e){}
 $("resultSection").hidden = true; lastResult = null; lastScript = [];
 $("scriptBox").textContent = "請先計算估值，旁白稿會依結果自動產生。";
@@ -389,9 +471,100 @@ $("copyBtn").addEventListener("click", async ()=>{
 try { await navigator.clipboard.writeText($("scriptBox").textContent); $("videoStatus").textContent = "旁白稿已複製。";}
 catch(e){ $("videoStatus").textContent = "複製失敗，請手動選取旁白稿複製。";}
 });
-["code","name","price","eps","epsNext","peLow","peHigh","epsTTM","roe","div"].forEach(k=>{
+["code","name","price","eps","epsNext","peLow","peHigh","epsTTM","roe","div"].concat(EXTRA_IDS).forEach(k=>{
 $(k).addEventListener("change", saveInputs);
 });
+["clLoss","clKY","epsNotes"].forEach(k=>{ $(k).addEventListener("change", saveInputs); });
+
+let lastCapex = null;
+let lastClEst = null;
+function calcCapex(){
+const baseRev=parseFloat($("capexBaseRev").value), spend=parseFloat($("capexSpend").value),
+ratio=parseFloat($("capexRatio").value), margin=parseFloat($("capexMargin").value),
+shares=parseFloat($("capexShares").value), payout=parseFloat($("capexPayout").value);
+const err=$("capexError"); err.textContent="";
+if([baseRev,spend,ratio,margin,shares].some(x=>isNaN(x)) || shares<=0){ err.textContent="請填基準年營收、當年資本支出、貢獻率、稅後淨利率與發行股數。"; return null; }
+const rev2 = baseRev + spend*ratio;
+const profit = rev2*margin/100;
+const eps2 = profit/shares;
+const div2 = isNaN(payout)? null: eps2*payout/100;
+lastCapex={baseRev,spend,ratio,margin,shares,payout,rev2,profit,eps2,div2};
+saveInputs();
+$("capexResult").innerHTML='<div class="band">2 年後預估營收 '+fmt(rev2)+' 億元，預估 EPS '+fmt2(eps2)+' 元'+(div2!==null?'，預估股利 '+fmt2(div2)+' 元':'')
++'<small>營收＝'+fmt(baseRev)+'＋'+fmt(spend)+'×'+ratio+'；稅後淨利＝'+fmt(rev2)+'×'+fmt2(margin)+'%＝'+fmt(profit)+' 億元；EPS＝'+fmt(profit)+'÷'+shares+' 億股。貢獻率未以該股自身歷史驗證者為未確認。</small></div>';
+return lastCapex;
+}
+$("capexCalcBtn").addEventListener("click", calcCapex);
+$("capexAvgBtn").addEventListener("click", ()=>{
+const vals=["capexHist1","capexHist2","capexHist3"].map(k=>parseFloat($(k).value)).filter(x=>!isNaN(x));
+if(!vals.length){ $("capexError").textContent="請至少填一筆歷史貢獻。"; return; }
+const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+$("capexRatio").value=avg.toFixed(4);
+$("capexError").textContent="";
+saveInputs();
+$("capexResult").innerHTML='<p class="muted">歷史貢獻平均＝'+avg.toFixed(4)+' 元，已帶入貢獻率（共 '+vals.length+' 筆）。</p>';
+});
+$("capexExampleBtn").addEventListener("click", ()=>{
+$("capexBaseRev").value="347"; $("capexSpend").value="370"; $("capexRatio").value="0.6957";
+$("capexMargin").value="31.22"; $("capexShares").value="12.227"; $("capexPayout").value="62.89";
+$("capexHist1").value="-0.0308"; $("capexHist2").value="-0.1102"; $("capexHist3").value="2.2282";
+calcCapex();
+});
+$("capexAdoptBtn").addEventListener("click", ()=>{
+const r=lastCapex||calcCapex(); if(!r) return;
+$("eps").value=r.eps2.toFixed(2);
+if(r.div2!==null) $("div").value=r.div2.toFixed(2);
+const note="資本支出法（2 年後）：營收 "+fmt(r.rev2)+" 億元、EPS "+fmt2(r.eps2)+" 元，已帶入採用 EPS（2 年後口徑，請確認年度標示）。";
+$("epsNotes").value=($("epsNotes").value? $("epsNotes").value+"\n":"")+note;
+saveInputs();
+$("capexResult").innerHTML+='<p class="muted">已帶入上方採用 EPS（2 年後）：'+fmt2(r.eps2)+' 元。請確認代號、現價與本益比區間後按「計算估值」。</p>';
+document.getElementById("eps").scrollIntoView({behavior:"smooth"});
+});
+function calcContract(){
+const cur=parseFloat($("clCurrent").value), prev=parseFloat($("clPrev").value),
+incIn=parseFloat($("clIncrease").value), cap=parseFloat($("clCapital").value);
+let epsTTM=parseFloat($("clEpsTTM").value); if(isNaN(epsTTM)) epsTTM=parseFloat($("epsTTM").value);
+const price=parseFloat($("price").value);
+const err=$("clError"); err.textContent="";
+const inc=!isNaN(incIn)? incIn: (!isNaN(cur)&&!isNaN(prev)? cur-prev: NaN);
+if(isNaN(cur)||isNaN(inc)||isNaN(cap)||cap<=0){ err.textContent="請填當季合約負債總額、去年同期（或增加金額）與股本。"; return null; }
+const incPct=inc/cap*100, totPct=cur/cap*100;
+const pe=(!isNaN(price)&&!isNaN(epsTTM)&&epsTTM>0)? price/epsTTM: NaN;
+const checks=[
+["增加占股本 > 30%", incPct>30, fmt(incPct)+"%（增加 "+fmt(inc)+" 億元 ÷ 股本 "+fmt(cap)+" 億元）"],
+["總額占股本 > 30%", totPct>30, fmt(totPct)+"%（總額 "+fmt(cur)+" 億元 ÷ 股本 "+fmt(cap)+" 億元）"],
+["本益比 < 20 倍", !isNaN(pe)&&pe<20, isNaN(pe)? "未確認（缺現價或近 4 季 EPS）": fmt2(pe)+" 倍（現價 "+fmt(price)+" ÷ 近 4 季 EPS "+fmt2(epsTTM)+"）"],
+["近 4 季無虧損且非 KY 股", !$("clLoss").checked && !$("clKY").checked, ($("clLoss").checked?"曾虧損 ":"無虧損 ")+($("clKY").checked?"／KY 股":"／非 KY")]
+];
+const allPass=checks.every(c=>c[1]);
+saveInputs();
+$("clResult").innerHTML='<div class="band">四條件'+(allPass?"全部通過":"未全部通過")
++'<small>占股本比率分母是股本金額或發行股數未確認；本站假設用股本金額。排序依日報以增加占股本由高至低，本站單檔檢核不排序。</small></div>'
++'<table><thead><tr><th>條件</th><th>結果</th><th>數值</th></tr></thead><tbody>'
++checks.map(c=>'<tr><td>'+c[0]+'</td><td class="'+(c[1]?"pass":"fail")+'">'+(c[1]?"通過":"未通過")+'</td><td>'+c[2]+'</td></tr>').join("")
++'</tbody></table>';
+return {cur,inc,cap,incPct,totPct,pe,allPass};
+}
+$("clCalcBtn").addEventListener("click", calcContract);
+function calcClEst(){
+const cur=parseFloat($("clCurrent").value), rate=parseFloat($("clConvRate").value),
+margin=parseFloat($("clMargin").value), shares=parseFloat($("clShares").value);
+if([cur,rate,margin,shares].some(x=>isNaN(x))||shares<=0){ $("clError").textContent="使用者假設估算請填當季合約負債、轉營收率、稅後淨利率與發行股數。"; return null; }
+$("clError").textContent="";
+const rev=cur*rate/100, epsContrib=rev*margin/100/shares;
+lastClEst={cur,rate,margin,shares,rev,epsContrib};
+saveInputs();
+$("clEstResult").innerHTML='<div class="warn">使用者假設，未確認：2 季後營收貢獻約 '+fmt(rev)+' 億元（合約負債 '+fmt(cur)+' 億元 × 轉營收率 '+fmt2(rate)+'%），EPS 貢獻約 '+fmt2(epsContrib)+' 元（× 稅後淨利率 '+fmt2(margin)+'% ÷ '+shares+' 億股）。此非日報五大步驟公式，未確認。</div>';
+return lastClEst;
+}
+$("clEstBtn").addEventListener("click", calcClEst);
+$("clNoteBtn").addEventListener("click", ()=>{
+const r=lastClEst||calcClEst(); if(!r) return;
+const note="合約負債使用者假設（未確認，非日報公式）：2 季後營收貢獻約 "+fmt(r.rev)+" 億元、EPS 貢獻約 "+fmt2(r.epsContrib)+" 元。未覆寫採用 EPS。";
+$("epsNotes").value=($("epsNotes").value? $("epsNotes").value+"\n":"")+note;
+saveInputs();
+});
+
 loadInputs();
 if($("code").value && $("eps").value) calculate();
 else drawSlide(0);
